@@ -1,5 +1,7 @@
 # evonet_2026: intermediate-α figures (S7/S8) and the code/data release
 
+**Deliverables are in `for_nida/`** (code, stats, figs, README, METHODS); paths below are relative to it.
+
 Source: Nida's email "info for figs." (2026-11-28). Her files are in `original/`. Her instructions are in
 `original/how_to_do_intermediate.txt`, and the figure layout is in `original/draft_figS7_S8.pdf`.
 Goal: submit before the holidays.

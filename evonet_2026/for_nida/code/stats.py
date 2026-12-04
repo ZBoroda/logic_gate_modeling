@@ -5,6 +5,8 @@ of Nida's generate_stats_init_condition_fig3a.py / summary_NL_10_AND.csv.
 
     python stats.py              # every experiment in raw/ -> stats/summary_<exp>.csv
     python stats.py np1e4_a0.5   # one experiment
+Also writes stats/runs_<exp>.csv: the per-simulation quantities, one row per raw file
+(empty cell = that simulation does not contribute to the variant).
 
 Her statistics, computed her way (same quality filters, same per-simulation
 quantities, same means / percentiles / rounding, same bootstrap for fb_std):
@@ -57,7 +59,7 @@ HER_COLUMNS = [
     'c_edges_mean', 'c_edges_p5', 'c_edges_p95',
     'fb_mean', 'fb_p5', 'fb_p95', 'fb_std']
 VARIANTS = ['all', 'r1', 'r2', 'i1', 'i2']
-NEW_COLUMNS = [f'{q}_{v}_{s}' for q in ('pc', 'pbc') for v in VARIANTS
+NEW_COLUMNS = ['mut_sem'] + [f'{q}_{v}_{s}' for q in ('pc', 'pbc') for v in VARIANTS
                for s in ('mean', 'sem', 'n')]
 
 
@@ -113,7 +115,7 @@ def parse(f):
     two_n1 = 2 * ns + 1
     fb_all = [v for r in res_fb for v in r]
     q = {
-        'size': ns, 'Np': Np, 'LF': LF,
+        'file': os.path.basename(f), 'size': ns, 'Np': Np, 'LF': LF,
         'time': float(lines[-1].split('\t')[0]), 'mut': len(lines),
         'fix': fix, 'nfix': nfix,
         'nonfix_ben': b / nfix if nfix else None,
@@ -150,7 +152,8 @@ def summarise(sims, seed=0):
     row.update(time_mean=np.mean(t), time_p5=np.percentile(t, 5), time_p95=np.percentile(t, 95))
     m = col('mut')
     row.update(mut_mean=r2(np.mean(m)), mut_median=r2(np.median(m)),
-               mut_p5=r2(np.percentile(m, 5)), mut_p95=r2(np.percentile(m, 95)))
+               mut_p5=r2(np.percentile(m, 5)), mut_p95=r2(np.percentile(m, 95)),
+               mut_sem=float(np.std(m, ddof=1) / math.sqrt(len(m))))
     for k, name in [('fix', 'fix'), ('nfix', 'Nfix'), ('nonfix_ben', 'nonfix_ben'),
                     ('nonfix_del', 'nonfix_del'), ('nonfix_neu', 'nonfix_neu'),
                     ('c_edges', 'c_edges')]:
@@ -200,6 +203,13 @@ def main():
             w = csv.DictWriter(fh, HER_COLUMNS + NEW_COLUMNS)
             w.writeheader()
             w.writerows(rows)
+        keys = ['file', 'size', 'Np', 'time', 'mut', 'fix', 'nfix', 'c_edges', 'fb'] + \
+            [f'{q}_{v}' for q in ('pc', 'pbc') for v in VARIANTS]
+        with open(os.path.join(OUT, f'runs_{exp}.csv'), 'w', newline='') as fh:
+            w = csv.DictWriter(fh, keys, extrasaction='ignore')
+            w.writeheader()
+            for s in sims.values():
+                w.writerows(s)
         print(exp, 'sizes', list(sims), 'runs', [len(s) for s in sims.values()], 'rejected', bad,
               flush=True)
 

@@ -14,6 +14,7 @@ interrupted run leaves no partial file. Run j of an experiment at size NS is
 seeded with seed(experiment, NS) + j, so any file can be regenerated alone:
     python evonet_fast.py NS 0001 NP START SEED RULE
 """
+import math
 import os
 import sys
 import time
@@ -34,8 +35,9 @@ N_CHAIN = [5, 11, 21, 41, 81, 101, 201, 401, 501]
 
 
 def module_length(N, alpha):
-    """Chain-module length L: the odd integer nearest N**alpha, at least 3."""
-    return max(3, 2 * int(round((N ** alpha - 1) / 2)) + 1)
+    """Chain-module length L: the odd integer nearest N**alpha (ties, where
+    N**alpha is even, round up), at least 3."""
+    return max(3, 2 * int(math.floor((N ** alpha - 1) / 2 + 0.5)) + 1)
 
 
 def experiments(which='all'):

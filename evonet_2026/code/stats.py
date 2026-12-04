@@ -23,6 +23,8 @@ its SEM = sample SD across simulations / sqrt(simulations contributing):
   *_all  averaged over residents (as above)
   *_r1   first resident (the start network)
   *_r2   second resident (the network after the first fixation)
+  *_i1   first interval: residents before the first beneficial fixation
+         (draft Figs S7D-E, S8A-B, "first interval")
   *_i2   second interval: residents from the first beneficial fixation up to,
          not including, the second (draft Figs S7D-E, S8A-B, "second interval")
 A run contributes to *_r2 / *_i2 only if that resident exists and has an fb
@@ -54,7 +56,7 @@ HER_COLUMNS = [
     'nonfix_neu_mean', 'nonfix_neu_p5', 'nonfix_neu_p95',
     'c_edges_mean', 'c_edges_p5', 'c_edges_p95',
     'fb_mean', 'fb_p5', 'fb_p95', 'fb_std']
-VARIANTS = ['all', 'r1', 'r2', 'i2']
+VARIANTS = ['all', 'r1', 'r2', 'i1', 'i2']
 NEW_COLUMNS = [f'{q}_{v}_{s}' for q in ('pc', 'pbc') for v in VARIANTS
                for s in ('mean', 'sem', 'n')]
 
@@ -120,12 +122,16 @@ def parse(f):
         'c_edges': float(np.mean(res_c)), 'fb': float(np.mean(fb_all)),
         'pc_all': float(np.mean(res_c)) / two_n1, 'pbc_all': float(np.mean(fb_all)),
         'pc_r1': res_c[0] / two_n1, 'pbc_r1': float(np.mean(fb0)),
-        'pc_r2': None, 'pbc_r2': None, 'pc_i2': None, 'pbc_i2': None,
+        'pc_r2': None, 'pbc_r2': None, 'pc_i1': None, 'pbc_i1': None,
+        'pc_i2': None, 'pbc_i2': None,
     }
     if len(res_c) > 1 and res_fb[1]:
         q['pc_r2'] = res_c[1] / two_n1
         q['pbc_r2'] = float(np.mean(res_fb[1]))
     ben = [i for i, x in enumerate(res_ben) if x]
+    idx = [i for i in range(ben[0] if ben else len(res_c)) if res_fb[i]]
+    q['pc_i1'] = float(np.mean([res_c[i] for i in idx])) / two_n1
+    q['pbc_i1'] = float(np.mean([v for i in idx for v in res_fb[i]]))
     if ben and res_fb[ben[0]]:
         hi = ben[1] if len(ben) > 1 else len(res_c)
         idx = [i for i in range(ben[0], hi) if res_fb[i]]

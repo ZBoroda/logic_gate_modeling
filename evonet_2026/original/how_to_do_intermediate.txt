@@ -1,0 +1,24 @@
+Here's what you can ask Claude to do: 
+
+1. Upload the paper, and the following codes: main_evonet_2026.py, modules_evonet_2026.py, modules_evonet_2026_fastfb (it’s a small optimization I had tried for computing P(b|c) faster and for cycle checks). Then ask it to write a version of a fast code that matches conceptually what's uploaded and keeps the output files be of the same style as the code. Basically, emphasize making optimizations only for computation cost, but not changing anything fundamentally about how the simulations are being run. 
+
+2.  Once you have the fast code from Claude, you can run it for Np =10 and Np=10^4, for three alpha values. I think three should be suffice to just make our case (0.3, 0.5, 0.7). You can save the raw simulation output files because we might need to submit them. 
+
+3. Then we need to gather statistics from the raw files. You can upload the code, generate_stats_init_condition_fig5a.py or generate_stats_init_condition_fig3a.py, the PDF containing the draft of Figures S7 and S8. You can also include the example output summaries files (attached excel).
+My code is pretty messy and inefficient, with a lot of hard coding. You can ask Claude either to write cleaner code to gather the relevant statistics from the intermediate-alpha raw files, as we did before, or to analyze the raw files and generate summary Excel files and final figure. Just emphasize that it should be not make conceptual changes to how the statistics are computed. Some things to note:
+
+i) We want the figures to be high resolution.
+
+ii) The p(b|c) for the initial network configration is present in the first line of the raw files. While computing p(b|c), we average over all resident networks, including the first one. So just ask claude to grab the values of p(b|c) from the first line of the raw output file. I was doing something unnecessarily complicated in the current code.
+iii)  Ask Claude to also record the standard error of the mean (SEM) for the P(c) and P(b|c) statistics. Here is how to calculate this: from each simulation, we get a value for P(c) — this is either the averaged value across resident networks, the value corresponding to the first resident network, or the value corresponding to the second resident network. The same applies to P(b|c).
+For each of these statistics separately, calculate the SEM as the sample standard deviation of the corresponding values across all independent simulations, divided by the square root of the total number of simulations contributing to that statistic.
+iv) You can also ask claude to match the axis names and styles as close as possible to whats in the existing paper figures. 
+4. You can try to ask Claude on ideas on how we can modify the method section. Would the easiest thing to do would be to add a fast code section?
+5. Claude and ChatGPT pointed out that our measured \(P(c)\) and \(P(b\mid c)\) may not match the actual \(P(b)\) under our sampling rule. We choose an edge, then redraw both edge and source if the proposal creates a cycle. This can favor edges with fewer cyclic sources, while our measurements effectively weight computing edges equally.
+To test whether this changes our results, I ran simulations with an alternative rule: choose an edge and retry sources until one avoids a cycle; redraw the edge only if all its sources create cycles. The scaling results are similar across both population sizes and starting conditions. The main exception is \(\alpha=1\) (the chain), where rare long runs shift the mean, but the median remains similar.
+Could we include a supplementary control figure comparing the two sampling rules and showing that the median scaling is robust?
+
+
+
+6. For the data or code availability, I think the simplest thing we can do is put all codes and data in one folder, and make a readme that describes the purpose of the codes, and which figures were generated using them. I think our output files already have info on the simulation parameters like pop size, network size, initial network, target function
+

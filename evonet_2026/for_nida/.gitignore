@@ -1,4 +1,5 @@
 raw/
 *.tmp
 __pycache__/
-run_all.log
+*.log
+manuscript/

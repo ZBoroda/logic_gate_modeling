@@ -34,6 +34,7 @@ record (a fixation that reaches fitness 1 ends the run without one).
 """
 import csv
 import glob
+import gzip
 import math
 import os
 import re
@@ -82,7 +83,7 @@ def quality(data):
 
 def parse(f):
     """Per-simulation quantities of one raw file (None if it fails her checks)."""
-    with open(f) as fh:
+    with (gzip.open(f, 'rt') if f.endswith('.gz') else open(f)) as fh:
         data = fh.readlines()
     if not quality(data):
         return None
@@ -177,8 +178,9 @@ def summarise(sims, seed=0):
 
 def files_by_size(exp):
     groups = defaultdict(list)
-    for f in glob.glob(os.path.join(RAW, exp, f'o_{exp}_N*_*.txt')):
-        groups[int(re.search(r'_N(\d+)_\d+\.txt$', f).group(1))].append(f)
+    for f in glob.glob(os.path.join(RAW, exp, f'o_{exp}_N*_*.txt*')):
+        if f.endswith(('.txt', '.txt.gz')):
+            groups[int(re.search(r'_N(\d+)_\d+\.txt(\.gz)?$', f).group(1))].append(f)
     return dict(sorted(groups.items()))
 
 

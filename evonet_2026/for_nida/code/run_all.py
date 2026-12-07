@@ -8,12 +8,15 @@ evonet_fast.py, one raw output file per run, in Nida's format.
     python run_all.py rules           # sampling-rule control only
     python run_all.py --dry           # list experiments and counts
 
-Files: raw/<experiment>/o_<experiment>_N<NS>_<run>.txt, run = 0 .. RUNS-1.
+Files: raw/<experiment>/o_<experiment>_N<NS>_<run>.txt, run = 0 .. RUNS-1; for
+NS >= GZIP_FROM the file is gzipped (.txt.gz, gzip mtime 0, so reproducible);
+`gunzip` gives her format exactly.
 Each file is written to a temporary name and renamed when complete, so an
 interrupted run leaves no partial file. Run j of an experiment at size NS is
 seeded with seed(experiment, NS) + j, so any file can be regenerated alone:
     python evonet_fast.py NS 0001 NP START SEED RULE
 """
+import gzip
 import math
 import os
 import sys
@@ -28,7 +31,8 @@ RAW = os.path.join(os.path.dirname(HERE), 'raw')
 RUNS = 500
 AND = '0001'
 
-N_INTERMEDIATE = [25, 50, 100, 200, 400, 800]
+N_INTERMEDIATE = [25, 50, 100, 200, 400, 800, 5000, 10000]
+GZIP_FROM = 5000     # raw files of larger networks are gzipped (up to ~14 MB each otherwise)
 ALPHAS = [0.3, 0.5, 0.7]
 N_PARALLEL = [5, 10, 20, 40, 60, 80, 100, 200, 400, 600, 800, 1000]
 N_CHAIN = [5, 11, 21, 41, 81, 101, 201, 401, 501]
@@ -60,7 +64,7 @@ def seed(exp, N):
 
 
 def path(exp, N, j):
-    return os.path.join(RAW, exp, f'o_{exp}_N{N}_{j}.txt')
+    return os.path.join(RAW, exp, f'o_{exp}_N{N}_{j}.txt' + ('.gz' if N >= GZIP_FROM else ''))
 
 
 def job(args):
@@ -68,8 +72,12 @@ def job(args):
     out = path(exp, N, j)
     text = evonet_fast.run(N, AND, Np, start, seed(exp, N) + j, rule)
     tmp = out + '.tmp'
-    with open(tmp, 'w') as fh:
-        fh.write(text)
+    if out.endswith('.gz'):
+        with open(tmp, 'wb') as fh:
+            fh.write(gzip.compress(text.encode(), mtime=0))
+    else:
+        with open(tmp, 'w') as fh:
+            fh.write(text)
     os.replace(tmp, out)
     return exp, N
 

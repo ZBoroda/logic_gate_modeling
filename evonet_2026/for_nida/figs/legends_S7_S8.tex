@@ -1,0 +1,31 @@
+% Figure legends for Figs. S7 and S8, in the style of the existing supplementary legends.
+% Tables referenced: figs/scaling_tables.tex (labels tab:exponents_np1e4, tab:exponents_np10).
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{figures/figS7.pdf}
+    \caption{Scaling of the number of mutations required to evolve AND for initial networks whose computing module grows sublinearly with network size, using $N_P = 10^4$. For each value of $\alpha$ and each network size ($N = 25, 50, 100, 200, 400, 800, 5000, 10000$), 500 independent simulations were performed. In panels B, D and E, dots show the mean across simulation repeats and error bars show the standard error of the mean (SEM) across independent simulation repeats; lines show power-law fits $y = Ax^b$ to all data points.
+    \textbf{(A)} Initial network configuration. The computing module is a chain of $L$ NAND gates, with $L$ the odd integer nearest to $N^\alpha$ (see Methods): gate 1 takes inputs I$_1$ and I$_2$, gate $i$ takes both inputs from gate $i-1$, and the output node O is connected to gate $L$. Each of the remaining $N-L$ NAND gates takes inputs I$_1$ and I$_2$. Blue lines show computing edges and black lines non-computing edges.
+    \textbf{(B)} Mean total number of mutations (fixating and non-fixating) required to evolve AND as a function of network size, for $\alpha = 0.3$, $0.5$ and $0.7$.
+    \textbf{(C)} Observed scaling exponent of the number of mutations (black), obtained from the fits in panel B, and the exponent predicted from the scaling of $P(c)$ and $P(b\mid c)$ averaged over all resident networks of the evolutionary trajectory (grey), $\beta = -(a+b)$, where $a$ and $b$ are the fitted scaling exponents of $P(c)$ and $P(b\mid c)$.
+    \textbf{(D)} Mean probability of choosing a computing edge, $P(c)$, as a function of network size, averaged over the resident networks before the first beneficial fixation (first stage; open circles, dashed lines) and from the first up to the second beneficial fixation (second stage; crosses, solid lines). Fitted scaling exponents of $P(c)$ for $\alpha = 0.3$, $0.5$ and $0.7$: $a_1 = -0.72$, $-0.51$ and $-0.30$ in the first stage and $a_2 = -0.76$, $-0.53$ and $-0.31$ in the second stage.
+    \textbf{(E)} Mean fraction of beneficial mutations per computing edge, $P(b\mid c)$, for the two stages, shown as in panel D. Fitted scaling exponents of $P(b\mid c)$ for $\alpha = 0.3$, $0.5$ and $0.7$: $b_1 = -0.02$, $-0.01$ and $-0.01$ in the first stage and $b_2 = -0.18$, $-0.43$ and $-0.38$ in the second stage.
+    \textbf{(F)} Observed scaling exponent of the number of mutations (black filled circles) and the exponents predicted for the first stage, $\beta_1$ (grey open circles), and the second stage, $\beta_2$ (grey crosses), where $\beta_i = -(a_i + b_i)$ and $a_i$ and $b_i$ are the fitted scaling exponents of $P(c)$ and $P(b\mid c)$ in stage $i$ (panels D and E).
+    The scaling exponents in panels C and F were obtained by fitting over all network sizes. The sensitivity of the scaling exponents to the range of network sizes used for fitting is reported in Table~\ref{tab:exponents_np1e4}.}
+    \label{fig:figS7}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\textwidth]{figures/figS8.pdf}
+    \caption{Scaling of the number of mutations required to evolve AND for the initial networks of Fig.~\ref{fig:figS7}A, using $N_P = 10$. For each value of $\alpha$ and each network size ($N = 25, 50, 100, 200, 400, 800, 5000, 10000$), 500 independent simulations were performed. In panels A, C and D, dots show the mean across simulation repeats and error bars show the standard error of the mean (SEM) across independent simulation repeats; lines show power-law fits $y = Ax^b$ to all data points.
+    \textbf{(A)} Mean total number of mutations required to evolve AND as a function of network size, analogous to Fig.~\ref{fig:figS7}B.
+    \textbf{(B)} Observed scaling exponent of the number of mutations (black) and the exponent predicted from whole-trajectory averages of $P(c)$ and $P(b\mid c)$ (grey), analogous to Fig.~\ref{fig:figS7}C.
+    \textbf{(C)} Mean $P(c)$ in the first stage (open circles, dashed lines) and the second stage (crosses, solid lines), analogous to Fig.~\ref{fig:figS7}D. Fitted scaling exponents for $\alpha = 0.3$, $0.5$ and $0.7$: $a_1 = -0.72$, $-0.51$ and $-0.30$; $a_2 = -0.76$, $-0.54$ and $-0.31$.
+    \textbf{(D)} Mean $P(b\mid c)$ in the two stages, analogous to Fig.~\ref{fig:figS7}E. Fitted scaling exponents for $\alpha = 0.3$, $0.5$ and $0.7$: $b_1 = -0.03$, $-0.03$ and $-0.03$; $b_2 = -0.09$, $-0.24$ and $-0.30$.
+    \textbf{(E)} Observed scaling exponent (black filled circles) and the predicted first-stage, $\beta_1$ (grey open circles), and second-stage, $\beta_2$ (grey crosses), exponents, analogous to Fig.~\ref{fig:figS7}F.
+    The scaling exponents in panels B and E were obtained by fitting over all network sizes. The sensitivity of the scaling exponents to the range of network sizes used for fitting is reported in Table~\ref{tab:exponents_np10}.}
+    \label{fig:figS8}
+\end{figure}

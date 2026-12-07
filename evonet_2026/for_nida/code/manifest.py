@@ -7,6 +7,7 @@ not the start, the rule or the seed; those are here.
 
     python manifest.py
 """
+import gzip
 import hashlib
 import os
 
@@ -23,12 +24,14 @@ def main():
                 L = evonet_k(start, N)
                 s = run_all.seed(exp, N)
                 fh.write(f'{exp},{Np},{rule},{N},{start},{L},{run_all.AND},{run_all.RUNS},'
-                         f'{s},{s + run_all.RUNS - 1},raw/{exp}/o_{exp}_N{N}_<0..{run_all.RUNS - 1}>.txt\n')
+                         f'{s},{s + run_all.RUNS - 1},raw/{exp}/o_{exp}_N{N}_<0..{run_all.RUNS - 1}>.txt'
+                         f'{".gz" if N >= run_all.GZIP_FROM else ""}\n')
     with open(os.path.join(ROOT, 'raw_sha256.txt'), 'w') as fh:
         for exp in sorted(os.listdir(run_all.RAW)):
             d = os.path.join(run_all.RAW, exp)
             for f in sorted(os.listdir(d)):
-                with open(os.path.join(d, f), 'rb') as g:
+                # a .txt.gz file is checksummed by its text (gzip bytes depend on the zlib version)
+                with (gzip.open if f.endswith('.gz') else open)(os.path.join(d, f), 'rb') as g:
                     fh.write(f'{hashlib.sha256(g.read()).hexdigest()}  raw/{exp}/{f}\n')
 
 

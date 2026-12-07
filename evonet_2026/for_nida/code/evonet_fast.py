@@ -258,6 +258,16 @@ def compute_fb(genome, target, m, in_mod, fb_b, fb_T, nfb,
     canonical order, b = acyclic replacement sources that raise fitness and
     T = all acyclic replacement sources. Appends to fb_b / fb_T at nfb.
     Returns (nfb, epoch, fb_b, fb_T) (arrays are grown when full).
+
+    Exact shortcuts (the counts are those of her loop over every source):
+      * Sources are counted by truth table: counts over all nodes, minus, for
+        each sink, the sink, the old source and the sink's descendants (found
+        by walking child lists; `order` is the queue, `desc` the marks).
+      * A mutant's fitness depends only on the new source's truth table t.
+        Rewiring an input of gate v gives v the value NAND(t, other input);
+        if that equals v's current value nothing changes (not beneficial);
+        otherwise only v's descendants inside the computing module are
+        re-evaluated, in topological order, once per distinct new value of v.
     """
     L = len(genome)
     n_gates = (L - 1) // 2
@@ -268,7 +278,8 @@ def compute_fb(genome, target, m, in_mod, fb_b, fb_T, nfb,
         tt[n] = node_value(genome, n, memo, stamp, epoch, stack)
     tt[0] = INPUT_TT[0]
     tt[1] = INPUT_TT[1]
-    # topological order of all gates (inputs before gates that read them)
+    # topological position of every gate
+    pos = np.zeros(n_nodes, dtype=np.int64)
     epoch += 1
     no = 0
     for root in range(2, n_nodes):
@@ -296,11 +307,38 @@ def compute_fb(genome, target, m, in_mod, fb_b, fb_T, nfb,
                 ready = False
             if ready:
                 stamp[n] = epoch
-                order[no] = n
+                pos[n] = no
                 no += 1
                 sp -= 1
+    # truth-table counts over all nodes and over gates
+    hist = np.zeros(16, dtype=np.int64)
+    for n in range(n_nodes):
+        hist[tt[n]] += 1
+    hist_g = hist.copy()
+    hist_g[tt[0]] -= 1
+    hist_g[tt[1]] -= 1
+    # child lists (a gate reading the same node twice is listed twice)
+    cptr = np.zeros(n_nodes + 1, dtype=np.int64)
+    for g in range(n_gates):
+        cptr[genome[2 * g] + 1] += 1
+        cptr[genome[2 * g + 1] + 1] += 1
+    for n in range(n_nodes):
+        cptr[n + 1] += cptr[n]
+    cfill = cptr[:n_nodes].copy()
+    child = np.empty(2 * n_gates, dtype=np.int64)
+    for g in range(n_gates):
+        for k in range(2):
+            p = genome[2 * g + k]
+            child[cfill[p]] = g + 2
+            cfill[p] += 1
+    out_node = genome[L - 1]
     cnt = np.zeros(16, dtype=np.int64)
-    rep = np.zeros(16, dtype=np.int64)
+    dcnt = np.zeros(16, dtype=np.int64)
+    res = np.zeros(16, dtype=np.int64)          # matches for each new value of the sink (-1: not yet)
+    md = np.empty(n_nodes, dtype=np.int64)       # descendants of the sink inside the module, topological
+    nval = np.zeros(n_nodes, dtype=np.int64)     # mutant values of those descendants
+    vstamp = np.zeros(n_nodes, dtype=np.int64)
+    vep = 0
     n_edges = 1
     for v in range(2, n_nodes):
         if in_mod[v]:
@@ -314,6 +352,8 @@ def compute_fb(genome, target, m, in_mod, fb_b, fb_T, nfb,
         fb_b = nb
         fb_T = nT
     last_sink = -1
+    nd = 0
+    nmd = 0
     for r in range(2 * n_gates + 1):
         slot = edge_slot(genome, r)
         if r == 0:
@@ -323,43 +363,92 @@ def compute_fb(genome, target, m, in_mod, fb_b, fb_T, nfb,
             if not in_mod[sink]:
                 continue
         old = genome[slot]
-        cnt[:] = 0
         if sink == -1:                           # output edge: any other gate
-            for s in range(2, n_nodes):
-                if s != old:
-                    if cnt[tt[s]] == 0:
-                        rep[tt[s]] = s
-                    cnt[tt[s]] += 1
+            for t in range(16):
+                cnt[t] = hist_g[t]
+            cnt[tt[old]] -= 1
         else:
             if sink != last_sink:                # descendants of sink
-                desc[:] = False
-                for i in range(no):
-                    w = order[i]
-                    a = genome[2 * (w - 2)]
-                    b = genome[2 * (w - 2) + 1]
-                    if a == sink or b == sink or desc[a] or desc[b]:
+                for i in range(nd):
+                    desc[order[i]] = False
+                nd = 0
+                dcnt[:] = 0
+                for j in range(cptr[sink], cptr[sink + 1]):
+                    w = child[j]
+                    if not desc[w]:
                         desc[w] = True
+                        order[nd] = w
+                        nd += 1
+                i = 0
+                while i < nd:
+                    w = order[i]
+                    dcnt[tt[w]] += 1
+                    for j in range(cptr[w], cptr[w + 1]):
+                        x = child[j]
+                        if not desc[x]:
+                            desc[x] = True
+                            order[nd] = x
+                            nd += 1
+                    i += 1
+                nmd = 0
+                for i in range(nd):
+                    if in_mod[order[i]]:
+                        md[nmd] = order[i]
+                        nmd += 1
+                if nmd > 1:
+                    keys = np.empty(nmd, dtype=np.int64)
+                    for i in range(nmd):
+                        keys[i] = pos[md[i]]
+                    idx = np.argsort(keys)
+                    tmp = md[:nmd].copy()
+                    for i in range(nmd):
+                        md[i] = tmp[idx[i]]
                 last_sink = sink
-            for s in range(n_nodes):
-                if s == old or s == sink or desc[s]:
-                    continue
-                if cnt[tt[s]] == 0:
-                    rep[tt[s]] = s
-                cnt[tt[s]] += 1
+            for t in range(16):
+                cnt[t] = hist[t] - dcnt[t]
+            cnt[tt[sink]] -= 1
+            cnt[tt[old]] -= 1
         b_count = 0
         total = 0
+        if sink != -1:
+            g = sink - 2
+            other = genome[2 * g + 1] if slot == 2 * g else genome[2 * g]
+            res[:] = -1
         for t in range(16):
             if cnt[t] == 0:
                 continue
             total += cnt[t]
-            genome[slot] = rep[t]
-            epoch += 1
-            if n_match(genome, target, memo, stamp, epoch, stack) > m:
+            if sink == -1:                       # the output reads the new source directly
+                x = (~(t ^ target)) & 0xF
+            else:
+                nv = (~(t & tt[other])) & 0xF
+                if nv == tt[sink]:               # same value: same fitness, not beneficial
+                    continue
+                if res[nv] < 0:
+                    vep += 1
+                    nval[sink] = nv
+                    vstamp[sink] = vep
+                    for i in range(nmd):
+                        w = md[i]
+                        a = genome[2 * (w - 2)]
+                        b = genome[2 * (w - 2) + 1]
+                        va = nval[a] if vstamp[a] == vep else tt[a]
+                        vb = nval[b] if vstamp[b] == vep else tt[b]
+                        nval[w] = (~(va & vb)) & 0xF
+                        vstamp[w] = vep
+                    ov = nval[out_node] if vstamp[out_node] == vep else tt[out_node]
+                    y = (~(ov ^ target)) & 0xF
+                    res[nv] = (y & 1) + ((y >> 1) & 1) + ((y >> 2) & 1) + ((y >> 3) & 1)
+                if res[nv] > m:
+                    b_count += cnt[t]
+                continue
+            if (x & 1) + ((x >> 1) & 1) + ((x >> 2) & 1) + ((x >> 3) & 1) > m:
                 b_count += cnt[t]
-            genome[slot] = old
         fb_b[nfb] = b_count
         fb_T[nfb] = total
         nfb += 1
+    for i in range(nd):
+        desc[order[i]] = False
     return nfb, epoch, fb_b, fb_T
 
 
